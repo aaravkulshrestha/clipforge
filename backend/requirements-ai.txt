@@ -1,0 +1,2 @@
+# Real speech-to-text. Without this the app runs in clearly-labelled DEMO transcription mode.
+faster-whisper>=1.0

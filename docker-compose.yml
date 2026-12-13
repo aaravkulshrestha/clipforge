@@ -1,0 +1,66 @@
+# Full stack: Postgres + Redis + API + Celery worker/beat + Next.js web
+#   cp .env.example .env   # then edit SECRET_KEY etc.
+#   docker compose up --build
+#   open http://localhost:3000   (first account you register becomes admin)
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: clipforge
+      POSTGRES_PASSWORD: clipforge
+      POSTGRES_DB: clipforge
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U clipforge"]
+      interval: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+
+  api:
+    build: ./backend
+    ports: ["8000:8000"]  # browsers upload large videos straight to the API (Next's proxy caps bodies at 10 MB)
+    env_file: .env
+    environment: &backend_env
+      DATABASE_URL: postgresql+psycopg://clipforge:clipforge@db:5432/clipforge
+      CELERY_BROKER_URL: redis://redis:6379/0
+      STORAGE_DIR: /data/storage
+      WORK_DIR: /data/work
+      WHISPER_DOWNLOAD_DIR: /data/models  # on the shared volume: downloaded once, kept across rebuilds
+    volumes: [media:/data]
+    depends_on:
+      db: { condition: service_healthy }
+      redis: { condition: service_started }
+
+  worker:
+    build: ./backend
+    env_file: .env
+    environment: *backend_env
+    command: celery -A app.worker worker --loglevel=info --concurrency=${WORKER_CONCURRENCY:-2}
+    volumes: [media:/data]
+    depends_on: [api]
+    # GPU Whisper: uncomment with the NVIDIA container toolkit installed
+    # deploy:
+    #   resources:
+    #     reservations:
+    #       devices: [{ driver: nvidia, count: 1, capabilities: [gpu] }]
+
+  beat:
+    build: ./backend
+    env_file: .env
+    environment: *backend_env
+    command: celery -A app.worker beat --loglevel=info
+    depends_on: [api]
+
+  web:
+    build:
+      context: ./frontend
+      args:
+        API_INTERNAL_URL: http://api:8000
+    ports: ["3000:3000"]
+    depends_on: [api]
+
+volumes:
+  pgdata:
+  media:

@@ -1,0 +1,14 @@
+# Public entry point (docker-compose.prod.yml). Caddy gets a free HTTPS certificate for $DOMAIN automatically.
+# /api goes straight to FastAPI so big video uploads aren't capped by Next.js's 10 MB proxy limit and stay
+# same-origin (the session cookie works); everything else is the Next.js site.
+{$DOMAIN} {
+	encode zstd gzip
+
+	handle /api/* {
+		reverse_proxy api:8000
+	}
+
+	handle {
+		reverse_proxy web:3000
+	}
+}

@@ -1,0 +1,5 @@
+# NVIDIA GPU transcription on Windows (optional, ~1 GB).
+# faster-whisper sees the GPU without these, but can't load cuBLAS/cuDNN and falls back to the CPU,
+# which is 5-20x slower. app/pipeline/transcribe.py adds these wheels' DLL folders automatically.
+nvidia-cublas-cu12
+nvidia-cudnn-cu12>=9,<10

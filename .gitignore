@@ -1,0 +1,16 @@
+.env
+backend/data/
+__pycache__/
+*.pyc
+.pytest_cache/
+frontend/node_modules/
+frontend/.next/
+frontend/next-env.d.ts
+*.tsbuildinfo
+
+# local Python env and debug output
+.venv/
+_cf_debug/
+*_log.txt
+*.rdb
+_debug*.json
